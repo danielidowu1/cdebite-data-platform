@@ -1,0 +1,11 @@
+.env
+*.tfstate
+*.tfstate.*
+.terraform/
+*.tfvars
+__pycache__/
+.venv/
+logs/
+target/
+dbt_packages/
+*.json.key
