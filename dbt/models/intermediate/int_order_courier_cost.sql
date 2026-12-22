@@ -1,32 +1,40 @@
--- Shares each shift's pay across the orders picked up during that shift
-with shifts as (
+with usual_rates as (
     select
-        shift_id,
         courier_id,
-        shift_start_at,
-        iff(shift_end_at < shift_start_at, dateadd(day, 1, shift_end_at), shift_end_at) as shift_end_at,
-        base_hourly_rate,
-        peak_bonus_per_order
+        avg(base_hourly_rate) as usual_hourly_rate,
+        avg(peak_bonus_per_order) as usual_peak_bonus
     from {{ ref('stg_courier_shifts') }}
+    group by courier_id
 ),
 
-matched as (
+matched_shifts as (
     select
         orders.order_id,
         shifts.shift_id,
-        shifts.peak_bonus_per_order,
-        datediff(minute, shifts.shift_start_at, shifts.shift_end_at) / 60 * shifts.base_hourly_rate as shift_cost
+        shifts.base_hourly_rate,
+        shifts.peak_bonus_per_order
     from {{ ref('stg_orders') }} as orders
-    inner join shifts
+    inner join {{ ref('stg_courier_shifts') }} as shifts
         on orders.courier_id = shifts.courier_id
         and orders.picked_up_at >= shifts.shift_start_at
-        and orders.picked_up_at < shifts.shift_end_at
+        and orders.picked_up_at < iff(
+            shifts.shift_end_at < shifts.shift_start_at,
+            dateadd(day, 1, shifts.shift_end_at),
+            shifts.shift_end_at
+        )
     qualify row_number() over (partition by orders.order_id order by shifts.shift_start_at desc) = 1
 )
 
 select
-    order_id,
-    shift_id,
-    peak_bonus_per_order,
-    round(shift_cost / count(*) over (partition by shift_id), 2) as shift_cost_share
-from matched
+    orders.order_id,
+    matched_shifts.shift_id,
+    coalesce(matched_shifts.peak_bonus_per_order, usual_rates.usual_peak_bonus) as peak_bonus_per_order,
+    round(
+        datediff(minute, orders.picked_up_at, orders.delivered_at) / 60
+        * coalesce(matched_shifts.base_hourly_rate, usual_rates.usual_hourly_rate),
+        2
+    ) as delivery_pay
+from {{ ref('stg_orders') }} as orders
+left join matched_shifts on orders.order_id = matched_shifts.order_id
+left join usual_rates on orders.courier_id = usual_rates.courier_id
+where orders.picked_up_at is not null

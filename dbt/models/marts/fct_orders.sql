@@ -1,4 +1,6 @@
 -- One row per order: money, delivery times and customer order history
+
+-- Step 1: payment attempts and money actually received
 with payments as (
     select
         order_id,
@@ -8,6 +10,7 @@ with payments as (
     group by order_id
 ),
 
+-- Step 2: refunds, approved and pending kept apart
 refunds as (
     select
         order_id,
@@ -17,6 +20,7 @@ refunds as (
     group by order_id
 ),
 
+-- Step 3: bring everything together, one row per order
 joined as (
     select
         orders.*,
@@ -29,7 +33,7 @@ joined as (
         coalesce(refunds.approved_refund_amount, 0) as approved_refund_amount,
         coalesce(refunds.pending_refund_amount, 0) as pending_refund_amount,
         courier_cost.shift_id is not null as has_shift_coverage,
-        coalesce(courier_cost.shift_cost_share, 0) as shift_cost_share,
+        coalesce(courier_cost.delivery_pay, 0) as delivery_pay,
         coalesce(courier_cost.peak_bonus_per_order, 0) as peak_bonus_per_order,
         hour(convert_timezone('UTC', 'Europe/Lisbon', orders.placed_at)) in (12, 13, 19, 20, 21) as is_peak_hour,
         datediff(minute, orders.preparing_at, orders.picked_up_at) as prep_minutes,
@@ -48,17 +52,22 @@ joined as (
         on orders.order_id = courier_cost.order_id
 ),
 
+-- Step 4: turn it into money, and flag late orders
 costed as (
     select
         *,
         iff(order_status = 'delivered', round(subtotal_amount * commission_rate, 2), 0) as commission_revenue,
         iff(order_status = 'delivered', delivery_fee, 0) as delivery_revenue,
         iff(order_status = 'delivered', discount_amount, 0) as discount_cost,
-        shift_cost_share + iff(is_peak_hour, peak_bonus_per_order, 0) as courier_cost,
-        total_minutes > {{ var('late_after_minutes', 45) }} as is_late
+        delivery_pay + iff(is_peak_hour, peak_bonus_per_order, 0) as courier_cost,
+        -- CHANGED: normal transit time, to compare each order with
+        avg(transit_minutes) over () as avg_transit_minutes,
+        -- CHANGED: late limit is now 60 minutes, was 45
+        total_minutes > {{ var('late_after_minutes', 60) }} as is_late
     from joined
 )
 
+-- Step 5: profit per order, and why it was late
 select
     *,
     iff(
@@ -66,11 +75,10 @@ select
         commission_revenue + delivery_revenue - discount_cost - courier_cost - approved_refund_amount,
         null
     ) as contribution_margin,
+    -- CHANGED: blame the stage that ran furthest over its normal time
     case
         when not is_late or is_late is null then null
-        when prep_minutes > avg_prep_time_mins + 10 then 'restaurant_prep'
-        when not has_shift_coverage then 'shift_coverage'
-        when is_peak_hour then 'peak_hour'
+        when prep_minutes - avg_prep_time_mins >= transit_minutes - avg_transit_minutes then 'restaurant_prep'
         else 'courier_transit'
     end as delay_reason
 from costed
