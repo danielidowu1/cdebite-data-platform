@@ -1,10 +1,10 @@
 provider "snowflake" {
-  organization_name = var.snowflake_organization
-  account_name      = var.snowflake_account
-  user              = var.snowflake_user
-  role              = "ACCOUNTADMIN"
-  authenticator     = "SNOWFLAKE_JWT"
-  private_key       = file(pathexpand(var.snowflake_private_key_path))
+  organization_name        = var.snowflake_organization
+  account_name             = var.snowflake_account
+  user                     = var.snowflake_user
+  role                     = "ACCOUNTADMIN"
+  authenticator            = "SNOWFLAKE_JWT"
+  private_key              = file(pathexpand(var.snowflake_private_key_path))
   preview_features_enabled = ["snowflake_file_format_resource", "snowflake_stage_resource"]
 }
 

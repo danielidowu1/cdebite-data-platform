@@ -20,3 +20,9 @@ extract-supabase:
 
 extract-events:
 > .venv/bin/python src/extract/s3_events_extract.py $(if $(START),--start $(START) --end $(END))
+
+inspect-gsheets:
+> .venv/bin/python scripts/inspect_gsheets.py
+
+extract-gsheets:
+> .venv/bin/python src/extract/gsheets_extract.py
