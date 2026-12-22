@@ -9,3 +9,8 @@ logs/
 target/
 dbt_packages/
 *.json.key
+
+.venv-dbt/
+dbt/target/
+dbt/logs/
+dbt/dbt_packages/

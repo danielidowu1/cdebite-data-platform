@@ -1,0 +1,34 @@
+version: 2
+models:
+  - name: stg_users
+    columns: [{name: user_id, data_tests: [unique, not_null]}]
+  - name: stg_restaurants
+    columns: [{name: restaurant_id, data_tests: [unique, not_null]}]
+  - name: stg_orders
+    columns:
+      - {name: order_id, data_tests: [unique, not_null]}
+      - {name: placed_at, data_tests: [not_null]}
+  - name: stg_order_items
+    columns: [{name: order_item_id, data_tests: [unique, not_null]}]
+  - name: stg_payments
+    columns: [{name: payment_id, data_tests: [unique, not_null]}]
+  - name: stg_couriers
+    columns: [{name: courier_id, data_tests: [unique, not_null]}]
+  - name: stg_app_events
+    columns: [{name: event_id, data_tests: [unique, not_null]}]
+  - name: stg_driver_gps_pings
+    columns: [{name: ping_id, data_tests: [unique, not_null]}]
+  - name: stg_courier_shifts
+    columns:
+      - {name: shift_id, data_tests: [unique, not_null]}
+      - {name: base_hourly_rate, data_tests: [not_null]}
+  - name: stg_promotions
+    columns: [{name: promo_code, data_tests: [unique, not_null]}]
+  - name: stg_commission_contracts
+    columns:
+      - {name: restaurant_id, data_tests: [not_null]}
+      - {name: commission_rate, data_tests: [not_null]}
+  - name: stg_support_refunds
+    columns:
+      - {name: ticket_id, data_tests: [unique, not_null]}
+      - {name: refund_amount, data_tests: [not_null]}

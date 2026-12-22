@@ -29,3 +29,11 @@ extract-gsheets:
 
 load-snowflake:
 > .venv/bin/python src/load/snowflake_load.py
+
+dbt-debug:
+> cd dbt && ../.venv-dbt/bin/dbt debug
+profile-raw:
+> .venv/bin/python scripts/profile_raw.py
+
+dbt-build:
+> cd dbt && ../.venv-dbt/bin/dbt build

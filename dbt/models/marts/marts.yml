@@ -1,0 +1,33 @@
+version: 2
+models:
+  - name: fct_orders
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+      - name: commission_rate
+        data_tests: [not_null]
+      - name: user_id
+        data_tests:
+          - relationships: {to: ref('dim_users'), field: user_id}
+      - name: restaurant_id
+        data_tests:
+          - relationships: {to: ref('dim_restaurants'), field: restaurant_id}
+      - name: courier_id
+        data_tests:
+          - relationships: {to: ref('dim_couriers'), field: courier_id}
+      - name: promo_code
+        data_tests:
+          - relationships: {to: ref('dim_promotions'), field: promo_code}
+  - name: fct_order_items
+    columns:
+      - name: order_id
+        data_tests:
+          - relationships: {to: ref('fct_orders'), field: order_id}
+  - name: fct_app_events
+    columns:
+      - name: event_id
+        data_tests: [unique, not_null]
+  - name: fct_sessions
+    columns:
+      - name: session_id
+        data_tests: [unique, not_null]
