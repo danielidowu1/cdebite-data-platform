@@ -26,3 +26,6 @@ inspect-gsheets:
 
 extract-gsheets:
 > .venv/bin/python src/extract/gsheets_extract.py
+
+load-snowflake:
+> .venv/bin/python src/load/snowflake_load.py
