@@ -14,3 +14,6 @@ dbt_packages/
 dbt/target/
 dbt/logs/
 dbt/dbt_packages/
+
+profile.txt*
+dbt/.user.yml
