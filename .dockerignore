@@ -1,0 +1,8 @@
+.git
+.venv
+.venv-dbt
+.env
+terraform
+dbt/target
+dbt/logs
+profile.txt

@@ -1,7 +1,7 @@
 """Extract the four Google Sheets and save them as Parquet in the S3 raw layer."""
 import io
 import os
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import boto3
 import gspread
@@ -31,7 +31,7 @@ def add_metadata(df, sheet_name):
 
     df["_source_file"] = sheet_name
     df["_source_system"] = "google_sheets"
-    df["_loaded_at"] = datetime.now(timezone.utc).isoformat()
+    df["_loaded_at"] = datetime.now(UTC).isoformat()
     return df
 
 

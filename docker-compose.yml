@@ -1,0 +1,44 @@
+services:
+  # Airflow's own database, where it remembers its runs
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: airflow
+      POSTGRES_PASSWORD: airflow
+      POSTGRES_DB: airflow
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "airflow"]
+      interval: 5s
+      retries: 10
+
+  # Airflow, running from our image
+  airflow:
+    image: cdebite-pipeline:dev
+    command: standalone
+    user: "1000:0"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@postgres/airflow
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_ALL_ADMINS: "true"
+      AWS_SHARED_CREDENTIALS_FILE: /secrets/aws/credentials
+      AWS_CONFIG_FILE: /secrets/aws/config
+      SNOWFLAKE_KEY_FILE: /secrets/snowflake_key.p8
+      GSHEET_KEY_FILE: /secrets/gsheet_key.json
+      DBT_TARGET_PATH: /tmp/dbt/target
+      DBT_LOG_PATH: /tmp/dbt/logs
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - ./dags:/opt/airflow/dags:ro
+      - ~/.aws:/secrets/aws:ro
+      - ${SNOWFLAKE_KEY_FILE}:/secrets/snowflake_key.p8:ro
+      - ${GSHEET_KEY_FILE}:/secrets/gsheet_key.json:ro
+
+volumes:
+  postgres-data:

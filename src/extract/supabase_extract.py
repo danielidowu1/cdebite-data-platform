@@ -2,7 +2,7 @@ import io
 import json
 import os
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import boto3
 import pandas as pd
@@ -41,7 +41,7 @@ def extract_table(conn, table: str, start: str | None, end: str | None) -> pd.Da
     df = pd.DataFrame(cur.fetchall(), columns=columns).astype("string")
     df["_source_system"] = "supabase"
     df["_source_table"] = table
-    df["_loaded_at"] = datetime.now(timezone.utc).isoformat()
+    df["_loaded_at"] = datetime.now(UTC).isoformat()
     return df
 
 

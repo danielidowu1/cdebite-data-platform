@@ -2,7 +2,7 @@ import argparse
 import io
 import json
 import os
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 
 import boto3
 import pandas as pd
@@ -48,7 +48,7 @@ def copy_day(entity: str, day: date) -> int:
     df = df.drop(columns=["year", "month", "day"], errors="ignore")
     df = df.map(to_text).astype("string")
     df["_source_system"] = "s3_events"
-    df["_loaded_at"] = datetime.now(timezone.utc).isoformat()
+    df["_loaded_at"] = datetime.now(UTC).isoformat()
 
     buf = io.BytesIO()
     df.to_parquet(buf, index=False)
