@@ -1,0 +1,47 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency: deploy
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pipx run ruff check src dags
+
+  dev:
+    needs: check
+    uses: ./.github/workflows/deploy_environment.yml
+    with:
+      database: CDEBITE
+    secrets:
+      snowflake_account: ${{ secrets.SNOWFLAKE_ACCOUNT }}
+      snowflake_user: ${{ secrets.SNOWFLAKE_USER_DEV }}
+      snowflake_private_key: ${{ secrets.SNOWFLAKE_PRIVATE_KEY_DEV }}
+
+  stg:
+    needs: dev
+    uses: ./.github/workflows/deploy_environment.yml
+    with:
+      database: CDEBITE_STG
+    secrets:
+      snowflake_account: ${{ secrets.SNOWFLAKE_ACCOUNT }}
+      snowflake_user: ${{ secrets.SNOWFLAKE_USER_STG }}
+      snowflake_private_key: ${{ secrets.SNOWFLAKE_PRIVATE_KEY_STG }}
+
+  prod:
+    needs: stg
+    uses: ./.github/workflows/deploy_environment.yml
+    with:
+      database: CDEBITE_PROD
+    secrets:
+      snowflake_account: ${{ secrets.SNOWFLAKE_ACCOUNT }}
+      snowflake_user: ${{ secrets.SNOWFLAKE_USER_PROD }}
+      snowflake_private_key: ${{ secrets.SNOWFLAKE_PRIVATE_KEY_PROD }}

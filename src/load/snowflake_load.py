@@ -28,7 +28,7 @@ def connect():
         authenticator="SNOWFLAKE_JWT",
         role="ACCOUNTADMIN",
         warehouse="CDEBITE_WH",
-        database="CDEBITE",
+        database=os.environ.get("SNOWFLAKE_DATABASE", "CDEBITE"),
         schema="RAW",
     )
 

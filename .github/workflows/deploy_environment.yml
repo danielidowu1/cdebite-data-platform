@@ -1,0 +1,52 @@
+name: Deploy one environment
+
+on:
+  workflow_call:
+    inputs:
+      database:
+        required: true
+        type: string
+    secrets:
+      snowflake_account:
+        required: true
+      snowflake_user:
+        required: true
+      snowflake_private_key:
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      SNOWFLAKE_ACCOUNT: ${{ secrets.snowflake_account }}
+      SNOWFLAKE_USER: ${{ secrets.snowflake_user }}
+      SNOWFLAKE_DATABASE: ${{ inputs.database }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Save the Snowflake key
+        env:
+          PRIVATE_KEY: ${{ secrets.snowflake_private_key }}
+        run: |
+          printf '%s\n' "$PRIVATE_KEY" > "$RUNNER_TEMP/snowflake_key.p8"
+          chmod 600 "$RUNNER_TEMP/snowflake_key.p8"
+          echo "SNOWFLAKE_KEY_FILE=$RUNNER_TEMP/snowflake_key.p8" >> "$GITHUB_ENV"
+
+      - name: Load raw data
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install -q -r requirements.txt
+          .venv/bin/python src/load/snowflake_load.py
+
+      - name: Build and test dbt models
+        run: |
+          python -m venv .venv-dbt
+          .venv-dbt/bin/pip install -q -r dbt/requirements.txt
+          cd dbt
+          ../.venv-dbt/bin/dbt build
