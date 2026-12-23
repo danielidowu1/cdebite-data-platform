@@ -1,7 +1,7 @@
 version: 2
 sources:
   - name: raw
-    database: CDEBITE
+    database: "{{ env_var('SNOWFLAKE_DATABASE', 'CDEBITE') }}"
     schema: RAW
     tables:
       - name: users

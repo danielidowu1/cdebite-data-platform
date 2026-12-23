@@ -37,3 +37,8 @@ profile-raw:
 
 dbt-build:
 > cd dbt && ../.venv-dbt/bin/dbt build
+
+.PHONY: tf-init tf-plan tf-apply
+tf-init: ; terraform -chdir=terraform/warehouse init -reconfigure -backend-config="key=envs/$(ENV)/terraform.tfstate"
+tf-plan: tf-init ; terraform -chdir=terraform/warehouse plan -var="environment=$(ENV)"
+tf-apply: tf-init ; terraform -chdir=terraform/warehouse apply -var="environment=$(ENV)"
